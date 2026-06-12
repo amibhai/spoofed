@@ -43,6 +43,18 @@ class PacketStats:
     total_captured: int = 0
     dhcp_offers_sent: int = 0
     ssl_stripped: int = 0
+    # 802.11
+    deauth_sent: int = 0
+    beacon_sent: int = 0
+    # IPv6
+    ra_sent: int = 0
+    ndp_sent: int = 0
+    # LLMNR / NBT-NS / mDNS
+    llmnr_answered: int = 0
+    # Captive portal
+    portal_captures: int = 0
+    # WPAD
+    wpad_served: int = 0
 
     def to_dict(self) -> Dict[str, int]:
         """Serialize to dict for report generation."""
@@ -56,6 +68,13 @@ class PacketStats:
             "total_captured": self.total_captured,
             "dhcp_offers_sent": self.dhcp_offers_sent,
             "ssl_stripped": self.ssl_stripped,
+            "deauth_sent": self.deauth_sent,
+            "beacon_sent": self.beacon_sent,
+            "ra_sent": self.ra_sent,
+            "ndp_sent": self.ndp_sent,
+            "llmnr_answered": self.llmnr_answered,
+            "portal_captures": self.portal_captures,
+            "wpad_served": self.wpad_served,
         }
 
 
@@ -103,6 +122,9 @@ class Session:
 
     # Language
     language: str = "en"
+
+    # Evasion
+    timing_jitter: float = 0.0   # ±seconds of random delay added to each packet burst
 
     # Flags
     ip_forwarding_enabled: bool = False
