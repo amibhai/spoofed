@@ -4,10 +4,12 @@
 **Interactive menu-driven UI · Full IPv4/IPv6 coverage · Responder-style poisoning**
 **Authorized security testing only — by amibhai**
 
+> **Disclaimer:** This tool is for educational purposes and authorized security auditing only. The authors assume no liability and are not responsible for any misuse or damage caused by this program. Do not use this tool on networks you do not own or do not have explicit, written permission to test.
+
 [![CI](https://github.com/amibhai/spoof-toolkit/actions/workflows/ci.yml/badge.svg)](https://github.com/amibhai/spoof-toolkit/actions/workflows/ci.yml)
 [![Coverage](https://codecov.io/gh/amibhai/spoof-toolkit/branch/main/graph/badge.svg)](https://codecov.io/gh/amibhai/spoof-toolkit)
 [![Python](https://img.shields.io/badge/python-3.10%2B-blue.svg)](https://python.org)
-[![License](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
+[![License](https://img.shields.io/badge/license-GPLv3-blue.svg)](LICENSE)
 
 ---
 
