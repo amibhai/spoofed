@@ -1,0 +1,1 @@
+"""Spoof Toolkit core package."""
