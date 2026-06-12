@@ -1,0 +1,28 @@
+# DNS Spoof Rules — format: domain  fake_ip  [# comment]
+# One rule per line. Wildcards supported: *.example.com
+# Lines beginning with # are comments.
+#
+# domain                fake_ip
+
+# Redirect major domains to attacker-controlled server
+google.com              10.0.0.100
+www.google.com          10.0.0.100
+*.google.com            10.0.0.100
+
+facebook.com            10.0.0.100
+www.facebook.com        10.0.0.100
+*.facebook.com          10.0.0.100
+
+twitter.com             10.0.0.100
+www.twitter.com         10.0.0.100
+
+instagram.com           10.0.0.100
+www.instagram.com       10.0.0.100
+
+# Banking targets
+*.bank.com              10.0.0.100
+*.chase.com             10.0.0.100
+
+# Custom targets
+example.com             10.0.0.100
+test.internal           192.168.1.50
