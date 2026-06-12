@@ -1,0 +1,17 @@
+{
+  "lang": "es",
+  "lang_name": "Español",
+  "menu_title": "SPOOF TOOLKIT — MENÚ INTERACTIVO",
+  "menu_arp": "ARP Spoofing     — envenenamiento de caché, MitM, DoS",
+  "menu_dns": "DNS Spoofing     — secuestro de dominio",
+  "menu_mitm": "MitM Combinado   — ARP + DNS + captura de credenciales",
+  "menu_ssl": "SSL Strip        — interceptación de reducción de HTTPS",
+  "menu_dhcp": "DHCP Falso       — secuestro de puerta de enlace",
+  "menu_wireless": "Adaptador Wi-Fi  — detección, modo monitor",
+  "menu_prism": "Panel PRISM      — TUI en vivo de 3 paneles",
+  "menu_report": "Informe de sesión — generar JSON/Markdown/HTML",
+  "menu_preflight": "Comprobación previa — verificar dependencias",
+  "menu_language": "Idioma           — cambiar el idioma de la interfaz",
+  "menu_exit": "Salir",
+  "credit": "by amibhai | solo pruebas de seguridad autorizadas"
+}

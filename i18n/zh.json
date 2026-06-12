@@ -1,0 +1,17 @@
+{
+  "lang": "zh",
+  "lang_name": "中文",
+  "menu_title": "SPOOF TOOLKIT — 交互式菜单",
+  "menu_arp": "ARP 欺骗     — 缓存中毒，MitM，DoS",
+  "menu_dns": "DNS 欺骗     — 域名劫持",
+  "menu_mitm": "组合 MitM    — ARP + DNS + 凭据捕获",
+  "menu_ssl": "SSL 剥离     — HTTPS 降级拦截",
+  "menu_dhcp": "流氓 DHCP   — 虚假 DHCP 服务器",
+  "menu_wireless": "无线适配器   — 检测、监控模式",
+  "menu_prism": "PRISM 仪表盘  — 实时 3 面板 TUI",
+  "menu_report": "会话报告     — 生成 JSON/Markdown/HTML",
+  "menu_preflight": "预检检查     — 验证所有依赖项",
+  "menu_language": "语言        — 切换界面语言",
+  "menu_exit": "退出",
+  "credit": "by amibhai | 仅限授权安全测试"
+}

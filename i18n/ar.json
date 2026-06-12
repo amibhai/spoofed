@@ -1,0 +1,17 @@
+{
+  "lang": "ar",
+  "lang_name": "العربية",
+  "menu_title": "SPOOF TOOLKIT — القائمة التفاعلية",
+  "menu_arp": "ARP Spoofing — تسميم الكاش، MitM، DoS",
+  "menu_dns": "DNS Spoofing — اختطاف النطاق",
+  "menu_mitm": "Combined MitM — سلسلة ARP + DNS + بيانات الاعتماد",
+  "menu_ssl": "SSL Strip — اعتراض تخفيض HTTPS",
+  "menu_dhcp": "Rogue DHCP — اختطاف البوابة",
+  "menu_wireless": "Wireless Adapter — الكشف، وضع المراقبة",
+  "menu_prism": "PRISM Dashboard — لوحة مراقبة حية",
+  "menu_report": "Session Report — توليد التقرير",
+  "menu_preflight": "Preflight Check — التحقق من المتطلبات",
+  "menu_language": "Language — تغيير لغة الواجهة",
+  "menu_exit": "خروج",
+  "credit": "by amibhai | للاختبار الأمني المرخص فقط"
+}

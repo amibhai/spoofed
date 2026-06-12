@@ -1,0 +1,17 @@
+{
+  "lang": "fr",
+  "lang_name": "Français",
+  "menu_title": "SPOOF TOOLKIT — MENU INTERACTIF",
+  "menu_arp": "ARP Spoofing     — empoisonnement de cache, MitM, DoS",
+  "menu_dns": "DNS Spoofing     — détournement de domaine",
+  "menu_mitm": "MitM Combiné     — ARP + DNS + capture d'identifiants",
+  "menu_ssl": "SSL Strip        — interception de la rétrogradation HTTPS",
+  "menu_dhcp": "DHCP Pirate      — détournement de passerelle",
+  "menu_wireless": "Adaptateur Wi-Fi — détection, mode moniteur",
+  "menu_prism": "Tableau PRISM    — tableau de bord TUI en direct",
+  "menu_report": "Rapport de session — générer JSON/Markdown/HTML",
+  "menu_preflight": "Vérification préalable — vérifier les dépendances",
+  "menu_language": "Langue          — changer la langue de l'interface",
+  "menu_exit": "Quitter",
+  "credit": "by amibhai | tests de sécurité autorisés uniquement"
+}
