@@ -1,0 +1,16 @@
+output/
+pcaps/
+*.pcap
+*.log
+__pycache__/
+.venv/
+venv/
+*.pyc
+*.pyo
+*.egg-info/
+dist/
+build/
+.pytest_cache/
+*.key
+*.pem
+.DS_Store
