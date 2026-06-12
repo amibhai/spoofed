@@ -73,7 +73,7 @@ class ARPSpoofer:
     # ── Poison Loop ────────────────────────────────────────────────────────
 
     async def _poison_loop(self) -> None:
-        """Send ARP poison packets every 2 seconds."""
+        """Send ARP poison packets every ~2 seconds (with optional timing jitter)."""
         loop = asyncio.get_event_loop()
         while not self._stop_event.is_set():
             await loop.run_in_executor(None, self._send_poison_packets)
@@ -82,9 +82,12 @@ class ARPSpoofer:
             self.session.log_event(
                 f"ARP poison — {self.session.target_ip} ← {self.session.arp_mode}"
             )
+            jitter = self.session.timing_jitter
+            delay = 2.0 + (random.uniform(-jitter, jitter) if jitter > 0 else 0)
+            delay = max(0.5, delay)
             try:
                 await asyncio.wait_for(
-                    asyncio.shield(self._stop_event.wait()), timeout=2.0
+                    asyncio.shield(self._stop_event.wait()), timeout=delay
                 )
             except asyncio.TimeoutError:
                 pass
@@ -245,38 +248,19 @@ class ARPSpoofer:
     # ── IP Forwarding ──────────────────────────────────────────────────────
 
     async def _enable_ip_forwarding(self) -> None:
-        """Enable kernel IP forwarding (Linux only)."""
-        import platform
-        if platform.system() != "Linux":
-            return
-        try:
-            proc = await asyncio.create_subprocess_shell(
-                "echo 1 > /proc/sys/net/ipv4/ip_forward",
-                stdout=asyncio.subprocess.DEVNULL,
-                stderr=asyncio.subprocess.DEVNULL,
-            )
-            await proc.wait()
+        """Enable kernel IP forwarding (Linux + macOS)."""
+        from core.platform_compat import get_firewall
+        fw = get_firewall()
+        ok = await fw.enable_ip_forwarding()
+        if ok:
             self.session.ip_forwarding_enabled = True
-            console.print("  [green]✓ IP forwarding enabled[/green]")
-        except Exception as e:
-            console.print(f"  [yellow]Could not enable IP forwarding: {e}[/yellow]")
 
     async def _disable_ip_forwarding(self) -> None:
-        """Disable kernel IP forwarding (Linux only)."""
-        import platform
-        if platform.system() != "Linux":
-            return
-        try:
-            proc = await asyncio.create_subprocess_shell(
-                "echo 0 > /proc/sys/net/ipv4/ip_forward",
-                stdout=asyncio.subprocess.DEVNULL,
-                stderr=asyncio.subprocess.DEVNULL,
-            )
-            await proc.wait()
-            self.session.ip_forwarding_enabled = False
-            console.print("  [green]✓ IP forwarding disabled[/green]")
-        except Exception as e:
-            console.print(f"  [yellow]Could not disable IP forwarding: {e}[/yellow]")
+        """Disable kernel IP forwarding (Linux + macOS)."""
+        from core.platform_compat import get_firewall
+        fw = get_firewall()
+        await fw.disable_ip_forwarding()
+        self.session.ip_forwarding_enabled = False
 
 
 # ── Helpers ────────────────────────────────────────────────────────────────
