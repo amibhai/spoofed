@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import fnmatch
+import random
 import re
 import time
 from pathlib import Path
@@ -165,6 +166,11 @@ class DNSSpoofer:
 
             if fake_ip is None and self.session.dns_mode != "nxdomain":
                 return  # not a spoofed domain
+
+            # Optional timing jitter to evade rate-based IDS
+            jitter = self.session.timing_jitter
+            if jitter > 0:
+                await asyncio.sleep(random.uniform(0, jitter * 0.1))
 
             # Build forged response
             loop = asyncio.get_event_loop()
