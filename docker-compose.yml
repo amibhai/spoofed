@@ -1,0 +1,38 @@
+version: "3.9"
+
+services:
+  spoof-toolkit:
+    build: .
+    image: spoof-toolkit:latest
+    container_name: spoof-toolkit
+    # Full network access required for raw packet injection
+    network_mode: host
+    # CAP_NET_RAW + CAP_NET_ADMIN for scapy + iptables
+    cap_add:
+      - NET_RAW
+      - NET_ADMIN
+      - SYS_PTRACE
+    security_opt:
+      - seccomp:unconfined
+    volumes:
+      - ./output:/opt/spoof-toolkit/output
+      - ./rules:/opt/spoof-toolkit/rules
+    environment:
+      - TERM=xterm-256color
+      - PYTHONUNBUFFERED=1
+    stdin_open: true
+    tty: true
+    command: ["--preflight"]
+
+  # Run tests only (no root required in CI)
+  test:
+    build: .
+    image: spoof-toolkit:latest
+    container_name: spoof-toolkit-test
+    network_mode: none
+    volumes:
+      - ./:/opt/spoof-toolkit
+    command: >
+      sh -c "pip install pytest pytest-asyncio pytest-cov &&
+             pytest --cov=core --cov=attacks --cov=capture
+                    --cov-report=term-missing --cov-fail-under=80 -v"
