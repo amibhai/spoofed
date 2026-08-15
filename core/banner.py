@@ -3,11 +3,11 @@
 from __future__ import annotations
 
 import os
-import sys
-import shutil
 import platform
+import shutil
+import sys
 import time
-from typing import Optional, TYPE_CHECKING
+from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
     from core.session import Session

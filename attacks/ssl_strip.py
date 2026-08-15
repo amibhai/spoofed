@@ -5,8 +5,7 @@ from __future__ import annotations
 import asyncio
 import platform
 import re
-import time
-from typing import Optional, TYPE_CHECKING
+from typing import TYPE_CHECKING, Optional
 
 from rich.console import Console
 
@@ -257,6 +256,7 @@ class SSLStrip:
 
 if __name__ == "__main__":
     import sys
+
     from core.session import new_session
 
     s = new_session()

@@ -12,12 +12,11 @@ from __future__ import annotations
 
 import asyncio
 import random
-import time
-from typing import Optional, List, TYPE_CHECKING
+from typing import TYPE_CHECKING, List
 
+from rich import box
 from rich.console import Console
 from rich.table import Table
-from rich import box
 
 if TYPE_CHECKING:
     from core.session import Session
@@ -67,7 +66,7 @@ class Deauth80211:
         s = self.session
         iface = s.monitor_iface or s.iface
 
-        console.print(f"\n  [bold red]802.11 Deauth[/bold red]")
+        console.print("\n  [bold red]802.11 Deauth[/bold red]")
         console.print(f"  AP (BSSID): [white]{self.bssid}[/white]")
         console.print(f"  Target:     [white]{self.target_mac}[/white]  "
                       f"({'broadcast' if self.target_mac == BROADCAST_MAC else 'targeted'})")
@@ -92,7 +91,7 @@ class Deauth80211:
     # ── Core Loop ──────────────────────────────────────────────────────────
 
     async def _deauth_loop(self, iface: str) -> None:
-        loop = asyncio.get_event_loop()
+        loop = asyncio.get_running_loop()
         burst = 0
 
         while not self._stop_event.is_set():
@@ -122,7 +121,7 @@ class Deauth80211:
     def _send_deauth_burst(self, iface: str) -> None:
         """Send one burst of deauth frames (AP→client and client→AP)."""
         try:
-            from scapy.all import RadioTap, Dot11, Dot11Deauth, sendp
+            from scapy.all import Dot11, Dot11Deauth, RadioTap, sendp
 
             # Frame 1: AP → client (deauthenticate)
             frame_ap = (
@@ -191,7 +190,7 @@ class APScanner:
 
     async def scan(self) -> dict:
         """Scan for APs, return {bssid: info} dict."""
-        loop = asyncio.get_event_loop()
+        loop = asyncio.get_running_loop()
         console.print(f"  [*] Scanning {self.iface} for {self.duration:.0f}s...")
 
         await loop.run_in_executor(None, self._run_sniffer)
@@ -199,7 +198,7 @@ class APScanner:
 
     def _run_sniffer(self) -> None:
         try:
-            from scapy.all import sniff, Dot11Beacon, Dot11Elt, RadioTap
+            from scapy.all import Dot11Beacon, Dot11Elt, sniff
 
             def _beacon(pkt):
                 if pkt.haslayer(Dot11Beacon):
@@ -262,7 +261,7 @@ def scan_clients(iface: str, bssid: str, duration: float = 10.0) -> List[str]:
     """
     clients = set()
     try:
-        from scapy.all import sniff, Dot11
+        from scapy.all import Dot11, sniff
 
         def _pkt(pkt):
             if pkt.haslayer(Dot11) and pkt.type == 2:  # data frame

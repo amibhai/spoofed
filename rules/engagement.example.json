@@ -1,0 +1,32 @@
+{
+  "engagement_id": "ACME-2026-Q3-INTERNAL",
+  "client": "Acme Corp",
+  "operator": "j.doe@yoursecfirm.example",
+  "authorized_by": "Priya Nair, CISO, Acme Corp (SOW #2026-0417, signed 2026-07-01)",
+  "contact": "soc@acme.example / +1-555-0100 (24x7 blue-team bridge)",
+  "notes": "Internal network assessment. Wireless testing limited to the lab SSID. Domain controllers and the VoIP VLAN are explicitly out of scope (no-strike).",
+
+  "start": "2026-08-14T09:00:00+00:00",
+  "end":   "2026-08-21T21:00:00+00:00",
+
+  "authorized_networks": [
+    "10.20.0.0/24",
+    "10.20.5.0/24",
+    "192.168.56.0/24",
+    "fd12:3456:789a::/64"
+  ],
+
+  "authorized_macs": [],
+
+  "authorized_ssids": [
+    "ACME-LAB-TEST"
+  ],
+  "authorized_bssids": [],
+
+  "denied_networks": [
+    "10.20.0.5/32",
+    "10.20.0.6/32",
+    "10.20.9.0/24"
+  ],
+  "denied_macs": []
+}

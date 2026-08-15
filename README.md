@@ -6,8 +6,8 @@
 
 > **Disclaimer:** This tool is for educational purposes and authorized security auditing only. The authors assume no liability and are not responsible for any misuse or damage caused by this program. Do not use this tool on networks you do not own or do not have explicit, written permission to test.
 
-[![CI](https://github.com/amibhai/spoof-toolkit/actions/workflows/ci.yml/badge.svg)](https://github.com/amibhai/spoof-toolkit/actions/workflows/ci.yml)
-[![Coverage](https://codecov.io/gh/amibhai/spoof-toolkit/branch/main/graph/badge.svg)](https://codecov.io/gh/amibhai/spoof-toolkit)
+[![CI](https://github.com/amibhai/spoofed/actions/workflows/ci.yml/badge.svg)](https://github.com/amibhai/spoofed/actions/workflows/ci.yml)
+[![Coverage](https://codecov.io/gh/amibhai/spoofed/branch/main/graph/badge.svg)](https://codecov.io/gh/amibhai/spoofed)
 [![Python](https://img.shields.io/badge/python-3.10%2B-blue.svg)](https://python.org)
 [![License](https://img.shields.io/badge/license-GPLv3-blue.svg)](LICENSE)
 
@@ -36,15 +36,69 @@
 
 | Feature | Details |
 |---------|---------|
+| Authorization | Rules-of-engagement scope file — live fire is refused for any out-of-scope or out-of-window target; no scope ⇒ dry-run only |
 | Architecture | 100% async Python 3.10+ — zero `threading.Thread` |
 | UI | Animated 256-color banner + numbered menus + breadcrumbs |
 | Dashboard | PRISM live 3-panel TUI (attack log / packet stats / credentials) |
 | Logging | HMAC-SHA256-chained structlog audit trail (tamper-evident) |
 | Reports | Auto-generated JSON + Markdown + HTML after every session |
 | Languages | Auto-detect from `LANG` + manual switch (en, hi, ar, zh, fr, es) |
-| Preflight | 16-check system (root, Python, deps, interfaces, terminal) |
+| Preflight | 17-check system (scope, root, Python, deps, interfaces, terminal) |
 | Cleanup | Always restores ARP/NDP tables, iptables/pf rules in `finally` |
 | Platform | Linux (full) · macOS (pf backend) · Windows (Npcap, limited) |
+
+---
+
+## Rules of Engagement (Authorization & Scope Control)
+
+Real engagements are defined by a signed scope. This toolkit enforces one in
+code: **it will not transmit a single packet at a target that is not explicitly
+authorized, inside an open engagement window.** This is the difference between a
+professional red-team instrument and an indiscriminate script.
+
+### How it works
+
+- Declare the engagement once in a JSON (or YAML) scope file — see
+  [`rules/engagement.example.json`](rules/engagement.example.json).
+- Point the toolkit at it via the `SPOOF_TOOLKIT_SCOPE` environment variable.
+- Every attack module calls `Session.guard(...)` before touching a target. A
+  target outside the authorized ranges — or an engagement window that has closed
+  — raises `AuthorizationError` and the attack is **refused**.
+- **No scope loaded ⇒ dry-run only.** Packets are still crafted and validated
+  (great for training, demos, and CI) but are never put on the wire.
+- The authorization in force — including a SHA-256 `fingerprint` — is written
+  into the HMAC-chained audit log and every session report, so the report proves
+  exactly what was authorized.
+
+```bash
+# 1. Copy and edit the template with your engagement details + authorized targets
+cp rules/engagement.example.json rules/my-engagement.json
+
+# 2. Point the toolkit at it (enables live fire for in-scope targets only)
+export SPOOF_TOOLKIT_SCOPE=rules/my-engagement.json
+
+# 3. Verify it loaded and the window is open
+sudo -E python3 spoof_toolkit.py --preflight
+```
+
+### Scope file fields
+
+| Field | Meaning |
+|-------|---------|
+| `engagement_id` | **required** — unique engagement identifier |
+| `authorized_by` | **required** — named party authorizing the test (SOW / ticket) |
+| `client`, `operator`, `contact`, `notes` | engagement metadata for the audit trail |
+| `start`, `end` | ISO-8601 window (UTC assumed if no offset); either bound may be omitted for open-ended |
+| `authorized_networks` | IPv4/IPv6 CIDRs or bare hosts that may be targeted |
+| `authorized_macs` / `authorized_ssids` / `authorized_bssids` | allowlists for L2 / wireless targeting |
+| `denied_networks` / `denied_macs` | **no-strike lists — always override the allowlists** |
+
+Fail-closed by design: an empty allowlist authorizes **nothing**, and an
+in-range host on a `denied_networks` entry (e.g. a domain controller inside an
+otherwise-authorized `/24`) is refused.
+
+> **Safe mode.** `session.safe_mode = True` forces dry-run even with a valid
+> scope loaded — use it to rehearse an engagement end-to-end without transmitting.
 
 ---
 
@@ -88,8 +142,12 @@
 # 1. Install
 sudo bash install.sh
 
+# 1b. Authorize an engagement (required for live fire — otherwise dry-run only)
+cp rules/engagement.example.json rules/my-engagement.json   # then edit it
+export SPOOF_TOOLKIT_SCOPE=rules/my-engagement.json
+
 # 2. Run (interactive menu)
-sudo spoof-toolkit
+sudo -E spoof-toolkit
 
 # 3. Or run directly
 sudo python3 spoof_toolkit.py
@@ -151,15 +209,19 @@ spoofing/
 ├── docker-compose.yml            # Compose with NET_RAW caps             [NEW]
 │
 ├── .github/workflows/ci.yml      # GitHub Actions: pytest + mypy + coverage [NEW]
+├── pytest.ini                    # asyncio_mode + testpaths (see pyproject.toml for coverage cfg)
+├── CHANGELOG.md                  # Version history (Keep a Changelog format)
+├── LICENSE                       # GPLv3
 │
 ├── core/
 │   ├── banner.py                 # Animated 256-color ASCII art banner
-│   ├── preflight.py              # 16-check dependency/privilege system
+│   ├── preflight.py              # 17-check dependency/privilege/scope system
 │   ├── menu.py                   # Reusable numbered menu engine + PromptHelper
 │   ├── session.py                # Session state dataclass (shared across all modules)
 │   ├── logger.py                 # HMAC-SHA256-chained structlog audit logger
 │   ├── reporter.py               # JSON + Markdown + HTML report generator
-│   └── platform_compat.py        # macOS pf / Linux iptables / Windows netsh [NEW]
+│   ├── platform_compat.py        # macOS pf / Linux iptables / Windows netsh [NEW]
+│   └── authorization.py          # Engagement scope + fail-closed target guard [NEW]
 │
 ├── attacks/
 │   ├── arp_spoof.py              # Async ARP poisoner (mitm/dos/oneway/gateway_only)
@@ -186,14 +248,18 @@ spoofing/
 │
 ├── i18n/                         # UI translations (en, hi, ar, zh, fr, es)
 ├── rules/spoof_rules.txt         # DNS spoof rules (domain → fake_ip, wildcards)
+├── rules/engagement.example.json # Rules-of-engagement / authorization template [NEW]
 ├── wordlists/domains.txt         # ~170 domains for spoof-all mode
+├── docs/
+│   └── THEORETICAL_ANALYSIS.md   # Protocol-level writeup of every attack technique
 │
 ├── tests/
-│   ├── test_arp.py               # 8 tests — ARP mode, MAC random, storm detection
+│   ├── test_arp.py               # 8 tests  — ARP mode, MAC random, storm detection
 │   ├── test_dns.py               # 10 tests — rule matching, wildcard, file parsing
 │   ├── test_session.py           # 17 tests — state, credentials, stats, serialize
-│   ├── test_deauth.py            # 12 tests — 802.11 deauth, AP scanner           [NEW]
-│   └── test_llmnr.py             # 14 tests — LLMNR dispatch, NBT-NS decode, hash [NEW]
+│   ├── test_deauth.py            # 14 tests — 802.11 deauth, AP scanner           [NEW]
+│   ├── test_llmnr.py             # 16 tests — LLMNR dispatch, NBT-NS decode, hash [NEW]
+│   └── test_authorization.py     # 40 tests — scope enforcement, guard, window    [NEW]
 │
 └── output/                       # Reports and audit logs (gitignored)
 ```
@@ -422,7 +488,7 @@ docker run --rm --network host --cap-add NET_RAW spoof-toolkit --preflight
 ## Running Tests
 
 ```bash
-# All 61 tests
+# All 105 tests
 python3 -m pytest tests/ -v
 
 # With coverage report
@@ -432,8 +498,8 @@ python3 -m pytest tests/ --cov=core --cov=attacks --cov-report=term-missing
 python3 -m pytest tests/test_arp.py     -v  # 8  tests — ARP modes, MAC, storm
 python3 -m pytest tests/test_dns.py     -v  # 10 tests — rule matching, wildcards
 python3 -m pytest tests/test_session.py -v  # 17 tests — state, credentials, stats
-python3 -m pytest tests/test_deauth.py  -v  # 12 tests — deauth loop, AP scanner [NEW]
-python3 -m pytest tests/test_llmnr.py   -v  # 14 tests — LLMNR, NBT-NS, hashes  [NEW]
+python3 -m pytest tests/test_deauth.py  -v  # 14 tests — deauth loop, AP scanner [NEW]
+python3 -m pytest tests/test_llmnr.py   -v  # 16 tests — LLMNR, NBT-NS, hashes  [NEW]
 ```
 
 ---
@@ -543,3 +609,5 @@ written permission to test is illegal in most jurisdictions (CFAA, Computer
 Misuse Act, etc.).
 
 The authors accept no liability for unauthorized use.
+
+Licensed under [GPLv3](LICENSE).

@@ -2,12 +2,11 @@
 
 from __future__ import annotations
 
-import sys
-from typing import Callable, Dict, List, Optional, Tuple, Any
+from typing import Callable, List, Optional, Tuple
+
+from rich import box
 from rich.console import Console
 from rich.panel import Panel
-from rich.text import Text
-from rich import box
 
 console = Console()
 
@@ -89,7 +88,7 @@ class Menu:
             self._render()
             choice = self._prompt()
             matched = False
-            for key, label, callback in self._entries:
+            for key, _label, callback in self._entries:
                 if key == "─":
                     continue
                 if choice == key.upper():

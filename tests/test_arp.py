@@ -3,8 +3,9 @@
 from __future__ import annotations
 
 import asyncio
-import sys
 import os
+import sys
+
 import pytest
 
 # Add project root to path

@@ -19,8 +19,7 @@ MS-WPAD  — Windows-specific WPAD implementation
 from __future__ import annotations
 
 import asyncio
-import time
-from typing import Optional, TYPE_CHECKING
+from typing import TYPE_CHECKING, Optional
 
 from rich.console import Console
 
@@ -82,13 +81,13 @@ class WPADServer:
             proxy_port=self.proxy_port,
         )
 
-        console.print(f"\n  [bold yellow]WPAD Server[/bold yellow]")
+        console.print("\n  [bold yellow]WPAD Server[/bold yellow]")
         console.print(f"  Listening:  [white]0.0.0.0:{self.port}[/white]")
         console.print(f"  Proxy:      [white]{proxy_host}:{self.proxy_port}[/white]")
-        console.print(f"  PAC URL:    [white]http://wpad/wpad.dat[/white]")
+        console.print("  PAC URL:    [white]http://wpad/wpad.dat[/white]")
         console.print()
         console.print("  [dim]Make sure DNS is spoofing wpad.* → your IP[/dim]")
-        console.print(f"  [green]PAC file preview:[/green]")
+        console.print("  [green]PAC file preview:[/green]")
         console.print(f"  [dim]{self._pac_content.strip()[:200]}...[/dim]\n")
 
         self._server = await asyncio.start_server(

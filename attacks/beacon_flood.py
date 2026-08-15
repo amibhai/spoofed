@@ -14,18 +14,12 @@ Requires monitor mode on the wireless interface.
 from __future__ import annotations
 
 import asyncio
-import os
 import random
 import string
-import time
 from pathlib import Path
-from typing import List, Optional, TYPE_CHECKING
+from typing import TYPE_CHECKING, List
 
 from rich.console import Console
-from rich.live import Live
-from rich.table import Table
-from rich.panel import Panel
-from rich import box
 
 if TYPE_CHECKING:
     from core.session import Session
@@ -96,7 +90,7 @@ class BeaconFlood:
         if "beacon_flood" not in s.attacks_run:
             s.attacks_run.append("beacon_flood")
 
-        console.print(f"\n  [bold yellow]Beacon Flood[/bold yellow]")
+        console.print("\n  [bold yellow]Beacon Flood[/bold yellow]")
         console.print(f"  Interface:    [white]{iface}[/white]")
         console.print(f"  Mode:         [white]{self.ssid_mode}[/white]")
         console.print(f"  SSIDs loaded: [white]{len(self._ssids)}[/white]")
@@ -117,7 +111,7 @@ class BeaconFlood:
     # ── Flood Loop ─────────────────────────────────────────────────────────
 
     async def _flood_loop(self, iface: str) -> None:
-        loop = asyncio.get_event_loop()
+        loop = asyncio.get_running_loop()
         ssid_iter = 0
         batch_size = 10  # send 10 beacons per executor call
 
@@ -145,7 +139,7 @@ class BeaconFlood:
     def _send_beacon_batch(self, iface: str, ssids: List[str]) -> None:
         """Build and send a batch of beacon frames (executor thread)."""
         try:
-            from scapy.all import RadioTap, Dot11, Dot11Beacon, Dot11Elt, sendp
+            from scapy.all import Dot11, Dot11Beacon, Dot11Elt, RadioTap, sendp
 
             frames = []
             for ssid in ssids:
@@ -197,7 +191,7 @@ class BeaconFlood:
         elif self.ssid_mode == "wordlist" and self.wordlist_path:
             try:
                 p = Path(self.wordlist_path)
-                self._ssids = [l.strip() for l in p.read_text().splitlines() if l.strip()]
+                self._ssids = [line.strip() for line in p.read_text().splitlines() if line.strip()]
                 console.print(f"  [green]✓ Loaded {len(self._ssids)} SSIDs from wordlist[/green]")
             except Exception as e:
                 console.print(f"  [yellow]Wordlist load error: {e}[/yellow]")

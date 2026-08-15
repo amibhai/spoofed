@@ -5,14 +5,10 @@ from __future__ import annotations
 import asyncio
 import fnmatch
 import random
-import re
-import time
 from pathlib import Path
-from typing import Dict, Optional, List, TYPE_CHECKING
+from typing import TYPE_CHECKING, Dict, Optional
 
 from rich.console import Console
-from rich.table import Table
-from rich import box
 
 if TYPE_CHECKING:
     from core.session import Session
@@ -55,7 +51,7 @@ class DNSSpoofer:
         """Start DNS interception. Runs until stop() is called."""
         from scapy.all import AsyncSniffer
 
-        self._loop = asyncio.get_event_loop()
+        self._loop = asyncio.get_running_loop()
         if "dns_spoof" not in self.session.attacks_run:
             self.session.attacks_run.append("dns_spoof")
 
@@ -66,7 +62,7 @@ class DNSSpoofer:
         console.print(f"  Rules:    [white]{len(self.session.dns_rules)}[/white] domain mappings")
         console.print(f"  Iface:    [white]{self.session.iface}[/white]\n")
 
-        bpf = f"udp port 53"
+        bpf = "udp port 53"
         if self.session.target_ip:
             bpf += f" and host {self.session.target_ip}"
 
@@ -143,7 +139,7 @@ class DNSSpoofer:
     async def _handle_dns_packet(self, pkt) -> None:
         """Process a single DNS query packet."""
         try:
-            from scapy.all import DNS, DNSQR, DNSRR, UDP, IP, Ether, send
+            from scapy.all import DNS, DNSQR
 
             if not (pkt.haslayer(DNS) and pkt.haslayer(DNSQR)):
                 return
@@ -173,7 +169,7 @@ class DNSSpoofer:
                 await asyncio.sleep(random.uniform(0, jitter * 0.1))
 
             # Build forged response
-            loop = asyncio.get_event_loop()
+            loop = asyncio.get_running_loop()
             await loop.run_in_executor(
                 None, self._send_forged_response, pkt, domain, qtype_s, fake_ip
             )
@@ -215,7 +211,7 @@ class DNSSpoofer:
     ) -> None:
         """Build and inject a forged DNS response (runs in executor)."""
         try:
-            from scapy.all import DNS, DNSQR, DNSRR, UDP, IP, Ether, send
+            from scapy.all import DNS, DNSRR, IP, UDP, send
 
             s = self.session
             dns_in = pkt[DNS]
@@ -325,6 +321,7 @@ def load_spoof_rules(path: str) -> Dict[str, str]:
 
 if __name__ == "__main__":
     import sys
+
     from core.session import new_session
 
     s = new_session()

@@ -3,12 +3,12 @@
 from __future__ import annotations
 
 import asyncio
+from unittest.mock import AsyncMock, patch
+
 import pytest
-from unittest.mock import AsyncMock, MagicMock, patch
 
-from core.session import new_session, Session
-from attacks.deauth import Deauth80211, APScanner, scan_clients, BROADCAST_MAC
-
+from attacks.deauth import BROADCAST_MAC, APScanner, Deauth80211
+from core.session import Session, new_session
 
 # ── Fixtures ───────────────────────────────────────────────────────────────
 
@@ -59,7 +59,6 @@ class TestDeauth80211:
         """Deauth loop must stop when stop_event is set."""
         deauth._stop_event.set()  # pre-set stop
         with patch.object(deauth, "_send_deauth_burst") as mock_send:
-            loop = asyncio.get_event_loop()
             await deauth._deauth_loop("wlan0mon")
             mock_send.assert_not_called()
 
@@ -107,8 +106,6 @@ class TestDeauth80211:
         deauth.interval = 0.1
 
         delays_observed = []
-
-        real_wait_for = asyncio.wait_for
 
         async def _patched_wait_for(coro, timeout):
             delays_observed.append(timeout)

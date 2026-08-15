@@ -6,13 +6,13 @@ import asyncio
 import time
 from typing import TYPE_CHECKING
 
+from rich import box
 from rich.console import Console
 from rich.layout import Layout
 from rich.live import Live
 from rich.panel import Panel
 from rich.table import Table
 from rich.text import Text
-from rich import box
 
 if TYPE_CHECKING:
     from core.session import Session
@@ -51,7 +51,7 @@ class PRISMDashboard:
             console=console,
             refresh_per_second=int(1 / REFRESH_RATE),
             screen=True,
-        ) as live:
+        ):
             while not self._stop_event.is_set():
                 self._update_layout(layout)
                 await asyncio.sleep(REFRESH_RATE)
@@ -167,9 +167,9 @@ class PRISMDashboard:
                 text.append(f"[{ts}] ", style="dim")
                 text.append(f"{cred.protocol} ", style="bold yellow")
                 text.append(f"{cred.url}\n", style="dim")
-                text.append(f"  user: ", style="dim")
+                text.append("  user: ", style="dim")
                 text.append(f"{cred.username}\n", style="bold white")
-                text.append(f"  pass: ", style="dim")
+                text.append("  pass: ", style="dim")
                 text.append(f"{cred.password}\n", style="bold red")
                 text.append("  ─\n", style="dim")
 

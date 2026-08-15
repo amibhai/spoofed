@@ -3,17 +3,30 @@
 from __future__ import annotations
 
 import asyncio
-import time
-from typing import Optional, TYPE_CHECKING
+from typing import TYPE_CHECKING, Optional
 
 from rich.console import Console
 from rich.panel import Panel
-from rich.progress import Progress, SpinnerColumn, TextColumn
 
 if TYPE_CHECKING:
     from core.session import Session
 
 console = Console()
+
+
+def _flatten_exceptions(exc: BaseException) -> list[BaseException]:
+    """Recursively flatten a (Base)ExceptionGroup into a flat list of leaf errors.
+
+    Falls back to ``[exc]`` for ordinary exceptions, so callers can treat
+    TaskGroup output (3.11+) and plain exceptions uniformly.
+    """
+    inner = getattr(exc, "exceptions", None)
+    if not inner:
+        return [exc]
+    flat: list[BaseException] = []
+    for sub in inner:
+        flat.extend(_flatten_exceptions(sub))
+    return flat
 
 
 class CombinedMitM:
@@ -32,6 +45,7 @@ class CombinedMitM:
     def __init__(self, session: "Session") -> None:
         self.session = session
         self._stop_event = asyncio.Event()
+        self._watch_task: Optional[asyncio.Task] = None
 
     async def run(self) -> None:
         """
@@ -80,9 +94,12 @@ class CombinedMitM:
             await self._run_all_tasks(arp, dns, creds)
         except KeyboardInterrupt:
             console.print("\n  [yellow]Ctrl+C — stopping attack...[/yellow]")
-        except* Exception as eg:
-            for exc in eg.exceptions:
-                console.print(f"  [red]Task error: {exc}[/red]")
+        except Exception as exc:
+            # asyncio.TaskGroup (3.11+) raises an ExceptionGroup aggregating
+            # child-task failures; asyncio.gather (3.10) returns them instead.
+            # Flatten either shape so we never leak an except* (3.11-only syntax).
+            for err in _flatten_exceptions(exc):
+                console.print(f"  [red]Task error: {err}[/red]")
         finally:
             await self._cleanup(arp, dns, creds)
 
@@ -90,9 +107,9 @@ class CombinedMitM:
 
     async def _resolve_macs(self) -> bool:
         """Resolve target and gateway MACs via ARP. Returns False on failure."""
-        from attacks.arp_spoof import resolve_mac, get_attacker_mac, get_attacker_ip
+        from attacks.arp_spoof import get_attacker_ip, get_attacker_mac, resolve_mac
         s = self.session
-        loop = asyncio.get_event_loop()
+        loop = asyncio.get_running_loop()
 
         console.print(f"  [*] Resolving MAC for {s.target_ip}...")
         s.target_mac = await loop.run_in_executor(
@@ -127,7 +144,7 @@ class CombinedMitM:
             await dns.stop()
             await creds.stop()
 
-        asyncio.ensure_future(_watch())
+        self._watch_task = asyncio.ensure_future(_watch())
 
     async def _run_all_tasks(self, arp, dns, creds) -> None:
         """Run all attack tasks. Uses TaskGroup on 3.11+, gather on 3.10."""
@@ -169,6 +186,14 @@ class CombinedMitM:
         self._stop_event.set()
         await asyncio.sleep(0.5)  # allow tasks to see the stop event
 
+        # Cancel the stop-watcher so it does not outlive the attack.
+        if self._watch_task is not None and not self._watch_task.done():
+            self._watch_task.cancel()
+            try:
+                await self._watch_task
+            except (asyncio.CancelledError, Exception):
+                pass
+
         # Report summary
         s = self.session
         console.print("\n  [bold]Session Summary[/bold]")
@@ -185,14 +210,14 @@ class CombinedMitM:
     async def _generate_report(self) -> None:
         """Generate JSON/Markdown/HTML report on session end."""
         console.print("  [*] Generating session report...")
-        from core.reporter import Reporter
         from core.logger import HMACChainedLogger
+        from core.reporter import Reporter
 
         logger = HMACChainedLogger(self.session.session_id)
         reporter = Reporter(self.session, logger)
-        loop = asyncio.get_event_loop()
+        loop = asyncio.get_running_loop()
         json_p, md_p, html_p = await loop.run_in_executor(None, reporter.generate_all)
-        console.print(f"  [green]✓ Reports saved:[/green]")
+        console.print("  [green]✓ Reports saved:[/green]")
         console.print(f"      JSON:     {json_p}")
         console.print(f"      Markdown: {md_p}")
         console.print(f"      HTML:     {html_p}")
@@ -200,6 +225,7 @@ class CombinedMitM:
 
 if __name__ == "__main__":
     import sys
+
     from core.session import new_session
 
     s = new_session()

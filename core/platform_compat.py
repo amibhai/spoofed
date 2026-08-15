@@ -18,9 +18,8 @@ from __future__ import annotations
 import asyncio
 import platform
 import shutil
-import sys
 from abc import ABC, abstractmethod
-from typing import List, Optional
+from typing import List
 
 from rich.console import Console
 
@@ -115,7 +114,7 @@ class LinuxFirewall(FirewallBase):
             self._rules_applied.append(rule)
             console.print(f"  [green]✓ iptables: {from_port} → {to_port}[/green]")
         else:
-            console.print(f"  [red]✗ iptables redirect failed[/red]")
+            console.print("  [red]✗ iptables redirect failed[/red]")
         return ok
 
     async def restore(self) -> None:
@@ -193,7 +192,7 @@ class MacOSFirewall(FirewallBase):
             return False
 
         ok1 = await self._run(f"pfctl -a {self._ANCHOR_NAME} -f {self._ANCHOR_FILE}")
-        ok2 = await self._run("pfctl -e")  # enable pf if not already running
+        await self._run("pfctl -e")  # best-effort enable pf if not already running
         if ok1:
             console.print(f"  [green]✓ pf anchor applied ({len(self._rdr_rules)} rule(s))[/green]")
         return ok1

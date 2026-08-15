@@ -3,14 +3,12 @@
 from __future__ import annotations
 
 import asyncio
-import random
 import time
-from typing import Dict, Optional, TYPE_CHECKING
+from typing import TYPE_CHECKING, Dict, Optional
 
-from rich.console import Console
-from rich.live import Live
-from rich.table import Table
 from rich import box
+from rich.console import Console
+from rich.table import Table
 
 if TYPE_CHECKING:
     from core.session import Session
@@ -68,12 +66,12 @@ class RogueDHCP:
         """Start the rogue DHCP server. Runs until stop() is called."""
         from scapy.all import AsyncSniffer
 
-        self._loop = asyncio.get_event_loop()
+        self._loop = asyncio.get_running_loop()
         if "rogue_dhcp" not in self.session.attacks_run:
             self.session.attacks_run.append("rogue_dhcp")
 
         subnet_base = self._derive_subnet_base()
-        console.print(f"\n  [bold cyan]Rogue DHCP Server[/bold cyan]")
+        console.print("\n  [bold cyan]Rogue DHCP Server[/bold cyan]")
         console.print(f"  Attacker IP (gateway): [white]{self.session.attacker_ip}[/white]")
         console.print(f"  DNS server (attacker): [white]{self.session.attacker_ip}[/white]")
         console.print(f"  Subnet:                [white]{subnet_base}.0/24[/white]")
@@ -118,7 +116,7 @@ class RogueDHCP:
     async def _handle_dhcp(self, pkt) -> None:
         """Dispatch DHCP packet by message type."""
         try:
-            from scapy.all import DHCP, BOOTP
+            from scapy.all import DHCP
             if not pkt.haslayer(DHCP):
                 return
 
@@ -134,13 +132,13 @@ class RogueDHCP:
 
     async def _send_offer(self, pkt, options: dict) -> None:
         """Send a DHCPOFFER in response to a DHCPDISCOVER."""
-        loop = asyncio.get_event_loop()
+        loop = asyncio.get_running_loop()
         await loop.run_in_executor(None, self._build_and_send_offer, pkt)
 
     def _build_and_send_offer(self, pkt) -> None:
         """Build DHCPOFFER packet (runs in executor)."""
         try:
-            from scapy.all import Ether, IP, UDP, BOOTP, DHCP, sendp, RandInt
+            from scapy.all import BOOTP, DHCP, IP, UDP, Ether, sendp
 
             client_mac = pkt[Ether].src
             offered_ip = self._assign_ip(client_mac)
@@ -184,13 +182,13 @@ class RogueDHCP:
 
     async def _send_ack(self, pkt, options: dict) -> None:
         """Send a DHCPACK to confirm an IP assignment."""
-        loop = asyncio.get_event_loop()
+        loop = asyncio.get_running_loop()
         await loop.run_in_executor(None, self._build_and_send_ack, pkt, options)
 
     def _build_and_send_ack(self, pkt, options: dict) -> None:
         """Build DHCPACK packet (runs in executor)."""
         try:
-            from scapy.all import Ether, IP, UDP, BOOTP, DHCP, sendp
+            from scapy.all import BOOTP, DHCP, IP, UDP, Ether, sendp
 
             client_mac = pkt[Ether].src
             s = self.session
@@ -261,6 +259,7 @@ class RogueDHCP:
 
 if __name__ == "__main__":
     import sys
+
     from core.session import new_session
 
     s = new_session()

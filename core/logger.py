@@ -6,12 +6,12 @@ import asyncio
 import hashlib
 import hmac
 import json
-import os
 import time
-import structlog
-import aiofiles
 from pathlib import Path
 from typing import Any, Optional
+
+import aiofiles
+import structlog
 
 OUTPUT_DIR = Path(__file__).parent.parent / "output"
 HMAC_KEY = b"spoof-toolkit-audit-key-2024"

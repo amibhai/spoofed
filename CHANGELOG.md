@@ -5,6 +5,96 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
+## [Unreleased]
+
+### Added
+
+**Authorization / scope control (rules of engagement)**
+- `core/authorization.py` — `EngagementScope` + `load_scope()`. Declares a single
+  authorized engagement (id, client, operator, authorizing party, time window)
+  and its exact permitted targets: IPv4/IPv6 ranges, MAC/SSID/BSSID allowlists,
+  and no-strike (denied) lists that always override allows. Fail-closed: an empty
+  scope authorizes nothing. SHA-256 `fingerprint()` anchors non-repudiation.
+- `core/session.py` — `Session.scope` + `Session.safe_mode`, plus `is_live()` and
+  a `guard(...)` helper every attack calls before touching a target. **Live fire
+  now requires a loaded, in-window scope**; with no scope the toolkit runs
+  *dry-run only* — packets are crafted and validated but never transmitted.
+  `to_dict()` records the engagement mode and authorization fingerprint into
+  every session report.
+- `attacks/arp_spoof.py` — reference integration: authorization gate in `start()`
+  (refuses out-of-scope target/gateway), a single `_transmit()` chokepoint that
+  is a no-op unless the session is authorized for live fire, and dry-run–aware
+  packet accounting (new `PacketStats.simulated` counter).
+- `core/preflight.py` — new "Engagement scope loaded" check reading
+  `$SPOOF_TOOLKIT_SCOPE`.
+- `rules/engagement.example.json` — annotated ROE template.
+- `tests/test_authorization.py` — 40 tests (IP/IPv6/MAC/SSID scope, no-strike
+  precedence, time window, guard refusals, fingerprint stability, file/env
+  loading, session integration).
+
+---
+
+## [2.1.0] — 2026-08-14
+
+### Added
+
+**Wireless attacks**
+- `attacks/deauth.py` — 802.11 deauth attack (targeted / broadcast) with AP + client scanners, burst counting, and timing jitter.
+- `attacks/beacon_flood.py` — 802.11 beacon flood with 5 SSID modes (random / funny / sequential / wordlist / list), ~100 beacons/sec.
+
+**Name-resolution poisoning**
+- `attacks/llmnr_nbt.py` — LLMNR + NBT-NS + mDNS poisoner. `CapturedHash` dataclass and hashcat export.
+
+**IPv6**
+- `attacks/icmpv6_ra.py` — ICMPv6 Router Advertisement spoofer (periodic / responsive / flood modes) with RDNSS option support.
+- `attacks/ndp_spoof.py` — NDP Neighbor Advertisement poisoning, IPv6 MitM setup/restore, and an NS sniffer for auto-poisoning.
+
+**Credential capture surfaces**
+- `attacks/captive_portal.py` — async HTTP captive portal with 4 templates (hotel / corporate / cafe / isp) wired into credential capture.
+- `attacks/wpad.py` — WPAD PAC-file server with `wpad.*` DNS injection for auto-proxy hijack.
+
+**Core**
+- `core/platform_compat.py` — cross-platform firewall abstraction (Linux / macOS / Windows).
+- `core/session.py` — `PacketStats` extended with 7 counters (deauth / beacon / ra / ndp / llmnr / portal / wpad) and a `timing_jitter` field.
+
+**UI**
+- `spoof_toolkit.py` — 9 new submenus (wireless, LLMNR, IPv6 RA/NDP/MitM, captive portal, WPAD, combined portal+WPAD, evasion settings).
+
+**Tests / CI / packaging**
+- `tests/test_deauth.py` (14) and `tests/test_llmnr.py` (16) — 65 tests total.
+- GitHub Actions CI (pytest + mypy + ruff + Docker matrix across Python 3.10/3.11/3.12), coverage ≥80% gate.
+- `Dockerfile` + `docker-compose.yml` (python3.11-slim + aircrack-ng + iptables, `NET_RAW`), `pyproject.toml`.
+
+### Changed
+
+- `attacks/arp_spoof.py`, `attacks/dns_spoof.py` — added timing jitter before forged responses for evasion; ARP now uses `platform_compat.get_firewall()` for cross-platform IP forwarding.
+- **Dependencies bumped to current releases:** scapy ≥2.7.0, rich ≥15.0.0, aiofiles ≥25.1.0, structlog ≥26.1.0, aiohttp ≥3.14.3; dev: pytest ≥9.1.1, pytest-asyncio ≥1.4.0, pytest-cov ≥7.1.0, mypy ≥2.3.0, ruff ≥0.16.3, types-aiofiles ≥25.1.0.
+
+### Fixed
+
+- `attacks/combined_mitm.py` — **SyntaxError**: mixed `except` and `except*` on one `try`, which failed to parse on every Python version, so the combined-MitM module never imported. Rewritten to flatten `ExceptionGroup`s with a plain handler (also valid on 3.10).
+- `attacks/llmnr_nbt.py` — `_decode_netbios_name()` returned the space-padded NetBIOS name (e.g. `"WORKSTATION    "`); now strips trailing padding and suffix bytes correctly.
+- `attacks/ndp_spoof.py` — restore step resolved the gateway MAC but never sent it, so after an IPv6 MitM the victim's neighbour cache still pointed the gateway at the attacker. Now sends genuine NAs for **both** the target and the gateway.
+- `attacks/icmpv6_ra.py` — responsive mode leaked its periodic-RA background task; it is now cancelled when the mode exits.
+- `attacks/combined_mitm.py` — the stop-watcher task is now tracked and cancelled during cleanup instead of being fire-and-forget.
+- Replaced deprecated `asyncio.get_event_loop()` with `asyncio.get_running_loop()` across all attack/capture modules (27 call sites) — removes the 3.12+ deprecation warning and future breakage.
+- `pyproject.toml` — corrected the build backend (`setuptools.backends.legacy:build` → `setuptools.build_meta`); the previous value was invalid and broke `pip install .`.
+- `tests/test_llmnr.py` — fixed a patch target that referenced a symbol the module imports lazily, so `test_stop_terminates_loop` no longer errors. Full suite is green (65/65).
+
+### Removed
+
+- Deleted dead v1.0 leftovers unreachable from the entry point: `attacks/menu.py`, `attacks/spoof_utils.py`, and `utils/spoof_utils.py` (superseded by `core/menu.py` and the `core/` package). They also dragged the coverage gate down as uncovered source.
+
+### Housekeeping
+
+- Cleared all Ruff findings (unused imports/variables, unsorted imports, empty f-strings, ambiguous names) across the live codebase; added a scoped `E402` ignore for the entry point's `sys.path` bootstrap.
+
+### Licensing
+
+- Relicensed from MIT to **GPLv3** (`LICENSE`, `pyproject.toml`).
+
+---
+
 ## [2.0.0] — 2026-06-12
 
 ### Complete rewrite — god-level async architecture

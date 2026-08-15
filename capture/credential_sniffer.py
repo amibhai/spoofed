@@ -5,14 +5,13 @@ from __future__ import annotations
 import asyncio
 import base64
 import re
-import time
 from collections import defaultdict
-from typing import Dict, List, Optional, TYPE_CHECKING
+from typing import TYPE_CHECKING, Dict, List, Optional
 
 from rich.console import Console
 
 if TYPE_CHECKING:
-    from core.session import Session, CapturedCredential
+    from core.session import CapturedCredential, Session
 
 console = Console()
 
@@ -68,7 +67,7 @@ class CredentialSniffer:
         """Start sniffing until stop() is called or Ctrl+C."""
         from scapy.all import AsyncSniffer
 
-        self._loop = asyncio.get_event_loop()
+        self._loop = asyncio.get_running_loop()
         self.session.attacks_run.append("credential_sniffer")
         bpf = f"tcp and host {self.session.target_ip}" if self.session.target_ip else "tcp"
 
@@ -122,7 +121,7 @@ class CredentialSniffer:
     def _extract_credentials(self, pkt) -> List["CapturedCredential"]:
         """Route packet to the appropriate protocol parser."""
         from scapy.all import TCP, Raw
-        from core.session import CapturedCredential
+
 
         if not pkt.haslayer(TCP) or not pkt.haslayer(Raw):
             return []

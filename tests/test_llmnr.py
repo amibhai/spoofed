@@ -3,13 +3,12 @@
 from __future__ import annotations
 
 import asyncio
-import struct
+from unittest.mock import MagicMock, patch
+
 import pytest
-from unittest.mock import AsyncMock, MagicMock, patch
 
-from core.session import new_session, Session
-from attacks.llmnr_nbt import LLMNRPoisoner, CapturedHash
-
+from attacks.llmnr_nbt import CapturedHash, LLMNRPoisoner
+from core.session import Session, new_session
 
 # ── Fixtures ───────────────────────────────────────────────────────────────
 
@@ -123,16 +122,13 @@ class TestLLMNRPoisoner:
     async def test_stop_terminates_loop(self, poisoner: LLMNRPoisoner) -> None:
         """Setting stop_event should exit the main loop."""
         poisoner._stop_event.set()
+        # `start()` imports AsyncSniffer from scapy.all at call time, so patching
+        # it there yields a MagicMock whose .start()/.stop() are no-op mocks —
+        # the loop then exits immediately because stop_event is pre-set.
         with patch("scapy.all.AsyncSniffer"), \
              patch.object(poisoner, "_print_capture_summary"):
-            # The loop checks stop_event immediately, so start() should return quickly
-            # We need a mock sniffer so it doesn't actually bind
-            mock_sniffer = MagicMock()
-            mock_sniffer.start = MagicMock()
-            mock_sniffer.stop = MagicMock()
-            with patch("attacks.llmnr_nbt.AsyncSniffer", return_value=mock_sniffer):
-                # Should not hang — exits because stop_event is pre-set
-                await asyncio.wait_for(poisoner.start(), timeout=2.0)
+            # Should not hang — exits because stop_event is pre-set
+            await asyncio.wait_for(poisoner.start(), timeout=2.0)
 
     def test_export_hashes_creates_file(
         self, poisoner: LLMNRPoisoner, tmp_path

@@ -20,12 +20,11 @@ PROJECT_ROOT = Path(__file__).parent
 sys.path.insert(0, str(PROJECT_ROOT))
 
 from rich.console import Console
-from rich.panel import Panel
 
-from core.session import new_session, Session
 from core.banner import show_banner
 from core.menu import Menu, PromptHelper
 from core.preflight import run_preflight
+from core.session import Session, new_session
 
 console = Console()
 
@@ -95,7 +94,7 @@ def _configure_session_basics(session: Session) -> bool:
 def _resolve_session_macs(session: Session) -> None:
     """Blocking MAC resolution for the pre-attack setup flow."""
     try:
-        from attacks.arp_spoof import resolve_mac, get_attacker_mac, get_attacker_ip
+        from attacks.arp_spoof import get_attacker_ip, get_attacker_mac, resolve_mac
 
         if session.target_ip and not session.target_mac:
             console.print(f"  [*] Resolving {session.target_ip}...", end="")
@@ -313,7 +312,6 @@ def _run_dhcp(session: Session) -> None:
 
 def wireless_submenu(session: Session) -> None:
     """Wireless adapter management submenu."""
-    wm = session.wireless_manager
     menu = Menu("Wireless Adapter", breadcrumbs=["Main"])
     menu.add("1", "Detect adapters",              lambda: _detect_adapters(session))
     menu.add("2", "Enable monitor mode",          lambda: _enable_monitor(session))
@@ -393,7 +391,7 @@ def wireless_attacks_submenu(session: Session) -> None:
 
 def _run_deauth(session: Session) -> None:
     """Configure and launch 802.11 deauth attack."""
-    from attacks.deauth import Deauth80211, BROADCAST_MAC
+    from attacks.deauth import BROADCAST_MAC, Deauth80211
     d = Deauth80211(session)
 
     iface = PromptHelper.iface("Monitor interface", session.monitor_iface or session.iface)
@@ -711,14 +709,14 @@ def launch_prism(session: Session) -> None:
 
 def generate_report(session: Session) -> None:
     """Generate JSON, Markdown, and HTML session reports."""
-    from core.reporter import Reporter
     from core.logger import HMACChainedLogger
+    from core.reporter import Reporter
 
     console.print("\n  [*] Generating session report...")
     logger = HMACChainedLogger(session.session_id)
     reporter = Reporter(session, logger)
     json_p, md_p, html_p = reporter.generate_all()
-    console.print(f"\n  [green]✓ Reports saved:[/green]")
+    console.print("\n  [green]✓ Reports saved:[/green]")
     console.print(f"      JSON:     {json_p}")
     console.print(f"      Markdown: {md_p}")
     console.print(f"      HTML:     {html_p}")
@@ -826,7 +824,7 @@ def main() -> None:
     args = parse_args()
 
     if args.version:
-        print("Spoof Toolkit v2.1 — by amibhai | authorized testing only")
+        print("Spoof Toolkit v2.1.0 — by amibhai | authorized testing only")
         sys.exit(0)
 
     # Bootstrap session

@@ -2,16 +2,16 @@
 
 from __future__ import annotations
 
-import json
-import time
 import hashlib
 import hmac
+import json
+import time
 from pathlib import Path
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
-    from core.session import Session
     from core.logger import HMACChainedLogger
+    from core.session import Session
 
 OUTPUT_DIR = Path(__file__).parent.parent / "output"
 HMAC_KEY = b"spoof-toolkit-audit-key-2024"
@@ -59,10 +59,10 @@ class Reporter:
         stats = s.stats
 
         lines = [
-            f"# Spoof Toolkit — Session Report",
-            f"",
-            f"| Field | Value |",
-            f"|-------|-------|",
+            "# Spoof Toolkit — Session Report",
+            "",
+            "| Field | Value |",
+            "|-------|-------|",
             f"| Session ID | `{data['session_id']}` |",
             f"| Timestamp | {data['timestamp']} |",
             f"| Interface | `{data['interface']}` |",
@@ -71,8 +71,8 @@ class Reporter:
             f"| Fake IP | `{data['fake_ip']}` |",
             f"| Duration | {data['duration_seconds']}s |",
             f"| OS | {data['os']} |",
-            f"",
-            f"## Attacks Run",
+            "",
+            "## Attacks Run",
             "",
         ]
         for atk in s.attacks_run:
@@ -81,8 +81,8 @@ class Reporter:
             "",
             "## Packet Statistics",
             "",
-            f"| Metric | Count |",
-            f"|--------|-------|",
+            "| Metric | Count |",
+            "|--------|-------|",
             f"| ARP packets sent | {stats.arp_sent} |",
             f"| DNS queries intercepted | {stats.dns_intercepted} |",
             f"| DNS responses forged | {stats.dns_forged} |",

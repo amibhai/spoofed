@@ -3,19 +3,17 @@
 from __future__ import annotations
 
 import os
-import sys
-import shutil
 import platform
-import subprocess
+import shutil
+import sys
 from typing import List, Tuple
 
+from rich import box
 from rich.console import Console
 from rich.table import Table
-from rich import box
 
 # Force UTF-8 on Windows so Unicode symbols render correctly
 if platform.system() == "Windows":
-    import io
     if hasattr(sys.stdout, "reconfigure"):
         try:
             sys.stdout.reconfigure(encoding="utf-8")
@@ -52,9 +50,10 @@ def check_python_version() -> Tuple[bool, str]:
 
 def check_scapy() -> Tuple[bool, str]:
     try:
+        import importlib.metadata
+
         import scapy  # noqa: F401
         from scapy.all import conf  # noqa: F401
-        import importlib.metadata
         ver = importlib.metadata.version("scapy")
         return True, f"v{ver}"
     except ImportError:
@@ -63,8 +62,9 @@ def check_scapy() -> Tuple[bool, str]:
 
 def check_rich() -> Tuple[bool, str]:
     try:
-        import rich  # noqa: F401
         import importlib.metadata
+
+        import rich  # noqa: F401
         ver = importlib.metadata.version("rich")
         return True, f"v{ver}"
     except ImportError:
@@ -170,8 +170,30 @@ def check_256color() -> Tuple[bool, str]:
     return ok, f"TERM={term} COLORTERM={colorterm}"
 
 
+def check_scope() -> Tuple[bool, str]:
+    """Report the engagement scope status.
+
+    Passes when a valid scope is loaded (live fire is authorized). Warns when
+    none is set — the toolkit still runs, but in dry-run only. Warns loudly
+    when a scope is referenced but fails to load.
+    """
+    from core.authorization import SCOPE_ENV, AuthorizationError, load_scope_from_env
+
+    ref = os.environ.get(SCOPE_ENV, "").strip()
+    if not ref:
+        return False, f"no {SCOPE_ENV} set — DRY-RUN only (no packets transmitted)"
+    try:
+        scope = load_scope_from_env()
+    except AuthorizationError as e:
+        return False, f"scope invalid: {e}"
+    assert scope is not None
+    window = "window OPEN" if scope.is_within_window() else "window CLOSED"
+    return True, f"'{scope.engagement_id}' loaded — {window}, fp={scope.fingerprint()[:12]}"
+
+
 CHECKS: List[Tuple[str, callable, bool]] = [
     # (label, fn, is_warning_only)
+    ("Engagement scope loaded",  check_scope,           True),
     ("Running as root",          check_root,            False),
     ("Python ≥ 3.10",            check_python_version,  False),
     ("scapy installed",          check_scapy,           False),

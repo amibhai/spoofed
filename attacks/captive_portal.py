@@ -15,15 +15,13 @@ from __future__ import annotations
 
 import asyncio
 import html
-import json
 import time
 import urllib.parse
-from pathlib import Path
-from typing import List, Optional, Dict, TYPE_CHECKING
+from typing import TYPE_CHECKING, Dict, List, Optional
 
+from rich import box
 from rich.console import Console
 from rich.table import Table
-from rich import box
 
 if TYPE_CHECKING:
     from core.session import Session
@@ -184,7 +182,7 @@ class CaptivePortal:
         if "captive_portal" not in s.attacks_run:
             s.attacks_run.append("captive_portal")
 
-        console.print(f"\n  [bold green]Captive Portal[/bold green]")
+        console.print("\n  [bold green]Captive Portal[/bold green]")
         console.print(f"  Template:  [white]{self.template}[/white]")
         console.print(f"  Port:      [white]{self.port}[/white]")
         console.print(f"  Redirect → [white]{self.redirect_url}[/white]\n")
